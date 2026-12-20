@@ -8,6 +8,7 @@ const LEAGUES = {
   NHL: { sport: 'hockey', league: 'nhl' }
 };
 
+const MAX_GUESSES = 6;
 const cache = new Map();
 const TTL = 6 * 60 * 60 * 1000;
 
@@ -105,7 +106,6 @@ async function pool(code) {
                 .map(p => normalizeESPN(p, t.displayName || t.name || ''))
             )
             .filter(p => p.name);
-
         } catch {
           return [];
         }
@@ -113,7 +113,6 @@ async function pool(code) {
     );
 
     live = lists.flat();
-
   } catch (e) {
     console.warn('ESPN unavailable', code, e.message);
   }
@@ -244,6 +243,27 @@ async function db(method, path, body) {
   return txt ? JSON.parse(txt) : [];
 }
 
+async function getDailyGuesses(code, id, day) {
+  return db(
+    'GET',
+    `daily_guesses?select=id,guess_id,is_correct,created_at&puzzle_date=eq.${day}&league=eq.${code}&player_id=eq.${id}&order=created_at.asc`
+  );
+}
+
+function buildHistory(rows, players, target) {
+  return rows.map((row, index) => {
+    const guess = players.find(p => p.id === row.guess_id);
+    if (!guess) return null;
+
+    return {
+      attempt: index + 1,
+      guess: guess.name,
+      guessId: guess.id,
+      ...makeResult(guess, target)
+    };
+  }).filter(Boolean);
+}
+
 export default async req => {
   try {
     const u = new URL(req.url);
@@ -308,36 +328,32 @@ export default async req => {
       }
 
       const day = etDay();
-
-      const rows = await db(
-        'GET',
-        `daily_guesses?select=guess_id,is_correct&puzzle_date=eq.${day}&league=eq.${code}&player_id=eq.${id}&limit=1`
-      );
-
-      if (!rows.length) {
-        return response(200, {
-          league: code,
-          dayET: day,
-          used: false,
-          guess: null,
-          result: null
-        });
-      }
+      const rows = await getDailyGuesses(code, id, day);
 
       const players = await pool(code);
       const target = targetFor(code, players, day);
-      const guess = players.find(p => p.id === rows[0].guess_id);
 
-      const result = target && guess
-        ? makeResult(guess, target)
-        : null;
+      if (!target) {
+        return response(503, { error: 'Mystery player unavailable.' });
+      }
+
+      const guesses = buildHistory(rows, players, target);
+      const won = guesses.some(g => g.won);
+      const complete = won || guesses.length >= MAX_GUESSES;
 
       return response(200, {
         league: code,
         dayET: day,
-        used: true,
-        guess: guess?.name || null,
-        result
+        maxGuesses: MAX_GUESSES,
+        attemptsUsed: guesses.length,
+        attemptsRemaining: Math.max(0, MAX_GUESSES - guesses.length),
+        complete,
+        won,
+        guesses,
+        used: complete,
+        guess: guesses.length ? guesses[guesses.length - 1].guess : null,
+        result: guesses.length ? guesses[guesses.length - 1] : null,
+        answer: complete ? target.name : null
       });
     }
 
@@ -357,27 +373,9 @@ export default async req => {
       }
 
       const day = etDay();
-
-      const prior = await db(
-        'GET',
-        `daily_guesses?select=id&puzzle_date=eq.${day}&league=eq.${code}&player_id=eq.${id}&limit=1`
-      );
-
-      if (prior.length) {
-        return response(409, {
-          error: 'You already used your guess for this league today.'
-        });
-      }
+      const rows = await getDailyGuesses(code, id, day);
 
       const players = await pool(code);
-      const guess = players.find(p => p.id === guessId);
-
-      if (!guess) {
-        return response(400, {
-          error: 'Select a player from the suggestions.'
-        });
-      }
-
       const target = targetFor(code, players, day);
 
       if (!target) {
@@ -386,33 +384,57 @@ export default async req => {
         });
       }
 
-      const result = makeResult(guess, target);
+      const previousGuesses = buildHistory(rows, players, target);
+      const alreadyWon = previousGuesses.some(g => g.won);
 
-      try {
-        await db('POST', 'daily_guesses', {
-          puzzle_date: day,
-          league: code,
-          player_id: id,
-          guess_id: guessId,
-          is_correct: result.won
+      if (alreadyWon || rows.length >= MAX_GUESSES) {
+        return response(409, {
+          error: 'You have finished today’s game for this sport.',
+          complete: true,
+          attemptsUsed: rows.length,
+          attemptsRemaining: 0,
+          answer: target.name
         });
-
-      } catch (e) {
-        if (
-          String(e.message).includes('23505') ||
-          String(e.message).includes('duplicate')
-        ) {
-          return response(409, {
-            error: 'You already used your guess for this league today.'
-          });
-        }
-
-        throw e;
       }
+
+      if (rows.some(row => row.guess_id === guessId)) {
+        return response(409, {
+          error: 'You already guessed that player. Try someone else.'
+        });
+      }
+
+      const guess = players.find(p => p.id === guessId);
+
+      if (!guess) {
+        return response(400, {
+          error: 'Select a player from the suggestions.'
+        });
+      }
+
+      const result = makeResult(guess, target);
+      const attempt = rows.length + 1;
+
+      await db('POST', 'daily_guesses', {
+        puzzle_date: day,
+        league: code,
+        player_id: id,
+        guess_id: guessId,
+        is_correct: result.won
+      });
+
+      const attemptsRemaining = MAX_GUESSES - attempt;
+      const complete = result.won || attemptsRemaining === 0;
 
       return response(200, {
         ...result,
-        used: true,
+        attempt,
+        maxGuesses: MAX_GUESSES,
+        attemptsUsed: attempt,
+        attemptsRemaining,
+        complete,
+        won: result.won,
+        used: complete,
+        answer: complete ? target.name : null,
         dayET: day
       });
     }

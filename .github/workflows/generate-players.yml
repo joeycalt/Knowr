@@ -1,0 +1,49 @@
+name: Generate KNOWR Player Database
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Generate player database
+        run: |
+          node --input-type=module <<'EOF'
+          import { generatePlayers } from './netlify/functions/players.mjs';
+          import { writeFileSync } from 'node:fs';
+
+          const players = await generatePlayers();
+
+          const output =
+            'export const ACTIVE_PLAYERS = ' +
+            JSON.stringify(players, null, 2) +
+            ';\n';
+
+          writeFileSync(
+            './netlify/functions/players-data.mjs',
+            output
+          );
+
+          console.log('Player database created.');
+          EOF
+
+      - name: Commit database
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add netlify/functions/players-data.mjs
+          git commit -m "Generate KNOWR player database" || echo "No changes"
+          git push

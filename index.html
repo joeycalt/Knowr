@@ -29,7 +29,14 @@ h1{font-size:clamp(38px,8vw,68px);line-height:.92;letter-spacing:-3px;margin:12p
 .card{border:2px solid var(--ink);padding:22px;background:#fffdf7}
 .cardhead{display:flex;justify-content:space-between;gap:10px;font-size:10px;letter-spacing:1px;font-weight:900}
 .prompt{font-size:25px;font-weight:950;letter-spacing:-1px;margin:18px 0 6px}
-.sub{font-size:13px;color:var(--muted);line-height:1.5;margin-bottom:18px}
+.sub{font-size:13px;color:var(--muted);line-height:1.5;margin-bottom:14px}
+.era-hint{
+display:flex;align-items:center;justify-content:space-between;
+gap:10px;padding:12px 14px;margin:0 0 18px;
+background:var(--paper);border-left:4px solid var(--blue)
+}
+.era-hint span{font-size:10px;font-weight:900;letter-spacing:1px;color:var(--muted)}
+.era-hint strong{font-size:17px;color:var(--blue)}
 .progress{display:flex;justify-content:space-between;font-size:10px;font-weight:900;color:var(--muted)}
 .attempts{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:10px 0 20px}
 .attempt{height:7px;background:var(--gray)}
@@ -43,12 +50,17 @@ h1{font-size:clamp(38px,8vw,68px);line-height:.92;letter-spacing:-3px;margin:12p
 .status.error{color:var(--red)}
 .status.ok{color:#1d6a42}
 .foot{display:flex;justify-content:space-between;gap:10px;margin-top:17px;font-size:10px;font-weight:800;color:var(--muted)}
-.history{margin-top:22px;border-top:2px solid var(--ink);padding-top:15px}
+.history{margin-top:20px;border-top:2px solid var(--ink);padding-top:15px}
 .history h3{font-size:12px;letter-spacing:1px;margin:0 0 12px}
+.history-scroll{
+max-height:390px;
+overflow-y:auto;
+padding-right:5px;
+}
 .guessentry{margin-bottom:16px}
 .guessentryhead{display:flex;justify-content:space-between;gap:8px;font-size:12px;font-weight:900;margin-bottom:7px}
 .guessentryhead span:last-child{font-size:10px;color:var(--muted)}
-.tiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
 .tile{min-width:0;min-height:72px;padding:9px 4px;background:var(--gray);border:1px solid #cbc7bd;text-align:center;display:flex;flex-direction:column;justify-content:center;overflow-wrap:anywhere}
 .tile.good{background:var(--green);border-color:#8eae85}
 .tile.partial{background:var(--yellow);border-color:#d2b85f}
@@ -74,6 +86,7 @@ h1{font-size:clamp(38px,8vw,68px);line-height:.92;letter-spacing:-3px;margin:12p
 .tile span{font-size:10px}
 .tile small{font-size:8px}
 .tiles{gap:4px}
+.history-scroll{max-height:350px}
 }
 </style>
 </head>
@@ -110,10 +123,16 @@ Enter a player and see how your guess compares.<br>
 Green tiles mean a match. Gray tiles mean keep guessing.
 </div>
 
+<div class="era-hint">
+<span>PLAYER ERA</span>
+<strong id="erahint">LOADING…</strong>
+</div>
+
 <div class="progress">
 <span>GUESSES</span>
 <span id="attemptcount">0 / 6</span>
 </div>
+
 <div class="attempts" id="attempts">
 <div class="attempt"></div><div class="attempt"></div>
 <div class="attempt"></div><div class="attempt"></div>
@@ -127,17 +146,21 @@ Green tiles mean a match. Gray tiles mean keep guessing.
 </div>
 
 <div class="status" id="status" role="status"></div>
+
 <div class="foot">
 <span id="lockstate">6 GUESSES REMAINING</span>
 <span>RESET AT MIDNIGHT ET</span>
 </div>
+
 <div id="finalanswer"></div>
-</main>
 
 <section class="history">
 <h3>YOUR GUESSES</h3>
-<div id="guesshistory"><p class="small">Your guesses will appear here.</p></div>
+<div class="history-scroll" id="guesshistory">
+<p class="small">Your guesses will appear here.</p>
+</div>
 </section>
+</main>
 
 <section class="history">
 <h3>PLAYER POOL</h3>
@@ -190,6 +213,7 @@ return String(s??'').replace(/[&<>"']/g,c=>({
 
 function updateProgress(){
 $('attemptcount').textContent=attemptsUsed+' / '+MAX_GUESSES;
+
 $('attempts').innerHTML=Array.from({length:MAX_GUESSES},(_,i)=>{
 let cls='attempt';
 if(i<attemptsUsed)cls+=' used';
@@ -204,8 +228,10 @@ $('lockstate').textContent=complete
 
 function renderTiles(clues){
 if(!Array.isArray(clues))return '';
+
 return `<div class="tiles">${clues.map(c=>{
 const cls=c.match?'good':'bad';
+
 return `<div class="tile ${cls}">
 <b>${escapeHtml(c.label)}</b>
 <span>${escapeHtml(c.guess)}</span>
@@ -233,11 +259,15 @@ return `<div class="guessentry">
 ${renderTiles(g.clues)}
 </div>`;
 }).join('');
+
+$('guesshistory').scrollTop=$('guesshistory').scrollHeight;
 }
 
 function renderFinalAnswer(answer){
 if(!complete)return '';
+
 let name='the mystery player';
+
 if(typeof answer==='string'&&answer)name=answer;
 else if(answer&&typeof answer==='object'&&answer.name)name=answer.name;
 
@@ -261,7 +291,9 @@ $('player').value='';
 $('player').disabled=false;
 $('submit').disabled=true;
 $('finalanswer').innerHTML='';
+$('erahint').textContent='LOADING…';
 $('guesshistory').innerHTML='<p class="small">Loading your guesses…</p>';
+
 message('Loading player list…');
 $('poolstatus').textContent='Loading '+league+' player data…';
 
@@ -269,6 +301,7 @@ attemptsUsed=0;
 complete=false;
 won=false;
 guessHistory=[];
+
 updateProgress();
 
 try{
@@ -285,6 +318,8 @@ $('playerlist').innerHTML=players.map(p=>
 
 $('poolstatus').textContent=
 `${pool.count.toLocaleString()} ${league} players available in this build.`;
+
+$('erahint').textContent=state.eraHint||'UNKNOWN';
 
 guessHistory=state.guesses||[];
 attemptsUsed=Number(state.attemptsUsed??guessHistory.length??0);
@@ -315,7 +350,10 @@ async function submit(){
 if(complete)return;
 
 const name=$('player').value.trim();
-const selected=players.find(p=>p.name.toLowerCase()===name.toLowerCase());
+
+const selected=players.find(p=>
+p.name.toLowerCase()===name.toLowerCase()
+);
 
 if(!selected){
 message('Select a player from the suggestions.','error');
@@ -339,6 +377,7 @@ body:JSON.stringify({league,playerId,guessId:selected.id})
 });
 
 const j=await r.json();
+
 if(!r.ok)throw Error(j.error||'Could not submit guess.');
 
 attemptsUsed=Number(j.attemptsUsed??attemptsUsed+1);
@@ -370,6 +409,7 @@ message(e.message,'error');
 
 $('player').disabled=complete;
 $('submit').disabled=complete;
+
 if(!complete)$('player').focus();
 }
 
@@ -383,18 +423,24 @@ loadLeague();
 $('submit').addEventListener('click',submit);
 
 let searchTimer;
+
 $('player').addEventListener('input',()=>{
 clearTimeout(searchTimer);
+
 const q=$('player').value.trim();
+
 if(q.length<2)return;
 
 searchTimer=setTimeout(async()=>{
 try{
 const r=await get('/players?league='+league+'&q='+encodeURIComponent(q));
+
 players=r.players||[];
+
 $('playerlist').innerHTML=players.map(p=>
 `<option value="${escapeHtml(p.name)}"></option>`
 ).join('');
+
 }catch(e){
 message(e.message,'error');
 }

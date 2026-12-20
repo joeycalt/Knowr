@@ -1,14 +1,378 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f4f0e6"><title>KNOWR — Know the game. Find the player.</title><style>
-:root{--paper:#f4f0e6;--ink:#151716;--blue:#2357d9;--line:#c9c4b8;--muted:#696a64;--green:#dce9d8;--gold:#f4e7bd;--red:#a3342e}*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:Arial,Helvetica,sans-serif}.wrap{max-width:850px;margin:auto;padding:24px 20px 48px}.top{display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid var(--ink);padding-bottom:14px}.brand{font-size:32px;font-weight:1000;letter-spacing:-2px}.brand span{color:var(--blue)}.tag{font-size:10px;font-weight:900;letter-spacing:1.5px;text-align:right}.hero{padding:34px 0 24px}.eyebrow{font-size:11px;font-weight:900;letter-spacing:2px;color:var(--blue)}h1{font-size:clamp(38px,8vw,68px);line-height:.92;letter-spacing:-3px;margin:12px 0}.hero p{font-size:15px;color:var(--muted);font-weight:600}.leagues{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}.league{border:2px solid var(--ink);background:transparent;padding:13px 8px;font-weight:900;font-size:13px;cursor:pointer}.league.active{background:var(--blue);color:white;border-color:var(--blue)}.card{border:2px solid var(--ink);padding:22px;background:#fffdf7}.cardhead{display:flex;justify-content:space-between;gap:10px;font-size:10px;letter-spacing:1px;font-weight:900}.prompt{font-size:24px;font-weight:950;letter-spacing:-1px;margin:16px 0 6px}.sub{font-size:13px;color:var(--muted);line-height:1.5;margin-bottom:18px}.inputrow{display:flex;gap:8px}.inputrow input{flex:1;min-width:0;border:2px solid var(--ink);background:white;padding:14px;font-size:15px;font-weight:700}.guessbtn{border:2px solid var(--ink);background:var(--blue);color:white;padding:0 22px;font-weight:900;cursor:pointer}.guessbtn:disabled{opacity:.5;cursor:not-allowed}.status{margin-top:12px;font-size:12px;font-weight:800;min-height:18px}.status.error{color:var(--red)}.status.ok{color:#1d6a42}.answer{display:none;margin-top:18px;padding:15px;border:2px solid var(--ink);background:var(--paper)}.answer.show{display:block}.answer h2{margin:0 0 7px;font-size:24px}.clues{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:12px}.clue{padding:10px 5px;border:1px solid var(--line);text-align:center;font-size:11px;font-weight:800;overflow-wrap:anywhere}.clue b{display:block;font-size:9px;letter-spacing:1px;color:var(--muted);margin-bottom:5px}.clue.good{background:var(--green);border-color:#8eae85}.clue.bad{background:#eeeae1}.foot{display:flex;justify-content:space-between;gap:10px;margin-top:16px;font-size:10px;font-weight:800;color:var(--muted)}.history{margin-top:20px;border-top:2px solid var(--ink);padding-top:14px}.history h3{font-size:12px;letter-spacing:1px}.history p,.small{font-size:12px;color:var(--muted);line-height:1.5}.note{font-size:10px;line-height:1.6;color:var(--muted);text-align:center;margin-top:24px}.pill{display:inline-block;background:var(--paper);border:1px solid var(--line);padding:5px 8px;font-size:10px;font-weight:900;margin-top:7px}.loading{opacity:.6}@media(max-width:500px){.wrap{padding:17px 12px 35px}.card{padding:15px}.league{font-size:11px;padding:11px 3px}.clues{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.clue{font-size:10px;padding:9px 4px}.guessbtn{padding:0 14px}.foot{font-size:9px}.hero{padding:27px 0 20px}}
-</style></head><body><div class="wrap"><header class="top"><div class="brand">KNOW<span>R</span></div><div class="tag">FOUR LEAGUES.<br>FOUR DAILY SHOTS.</div></header><section class="hero"><div class="eyebrow">THE DAILY ATHLETE CHALLENGE</div><h1>You know ball.<br>Prove it.</h1><p>Four leagues. One mystery athlete each day. How well do you know the game?</p></section><nav class="leagues" aria-label="Choose a league"><button class="league active" data-league="NFL">🏈 NFL</button><button class="league" data-league="NBA">🏀 NBA</button><button class="league" data-league="MLB">⚾ MLB</button><button class="league" data-league="NHL">🏒 NHL</button></nav><main class="card"><div class="cardhead"><span>DAILY MYSTERY PLAYER</span><span id="rounddate">EASTERN DAY</span></div><div class="prompt">One shot. Make it count.</div><div class="sub">Search the player pool and lock in your one guess. Your clues reveal how close you were.</div><div class="inputrow"><input id="player" list="playerlist" placeholder="Search athlete name…" autocomplete="off"><datalist id="playerlist"></datalist><button class="guessbtn" id="submit">GUESS</button></div><div class="status" id="status" role="status"></div><section class="answer" id="answer" aria-live="polite"></section><div class="foot"><span id="lockstate">ONE DAILY GUESS</span><span>RESET AT MIDNIGHT ET</span></div></main><section class="history"><h3>PLAYER POOL</h3><p id="poolstatus">Loading player data…</p><span class="pill">PLAYER DATA · CURRENT STARS + LEGENDS</span></section><p class="note">KNOWR is an independent sports guessing game concept. It is not affiliated with or endorsed by the NFL, NBA, MLB, NHL or ESPN. ESPN data is provided through unofficial public feeds. Player pool coverage is not yet a complete historical archive.</p></div><script>
-const API='/api';const leagues=['NFL','NBA','MLB','NHL'];let league='NFL',players=[],used=false,selected=null,playerId=localStorage.getItem('knowr-player-id');if(!playerId){playerId=crypto.randomUUID();localStorage.setItem('knowr-player-id',playerId)}
-const $=id=>document.getElementById(id);function message(s,type=''){ $('status').textContent=s;$('status').className='status '+type; }
-async function get(url){const r=await fetch(API+url);const j=await r.json();if(!r.ok)throw Error(j.error||'Request failed');return j}
-async function loadLeague(){document.querySelectorAll('.league').forEach(b=>b.classList.toggle('active',b.dataset.league===league));$('rounddate').textContent=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',month:'short',day:'numeric',year:'numeric'}).format(new Date()).toUpperCase();$('player').value='';$('answer').className='answer';$('answer').innerHTML='';message('Loading player list…');$('poolstatus').textContent='Loading '+league+' player data…';$('submit').disabled=true;selected=null;
- try{const [pool,state]=await Promise.all([get('/api/players?league='+league),get('/api/state?league='+league+'&playerId='+playerId)]);players=pool.players;used=state.used;$('playerlist').innerHTML=players.map(p=>`<option value="${escapeHtml(p.name)}"></option>`).join('');$('poolstatus').textContent=`${pool.count.toLocaleString()} ${league} players available in this build. Player data includes current rosters and a curated historical starter set.`;if(used){$('submit').disabled=true;$('player').disabled=true;$('lockstate').textContent='GUESS USED TODAY';message('You already used your '+league+' guess today. Come back after midnight ET.','ok');if(state.result)renderResult(state.result);}else{$('submit').disabled=false;$('player').disabled=false;$('lockstate').textContent='ONE DAILY GUESS';message('Choose a player from the list. You only get one shot.','');}}
- catch(e){message(e.message,'error');$('poolstatus').textContent='Could not load player data. Refresh to try again.';}}
-function escapeHtml(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-function renderResult(r){const a=r.answer||{};$('answer').className='answer show';$('answer').innerHTML=`<h2>${r.won?'That’s a hit!':'The mystery player was '+escapeHtml(a.name)+'.'}</h2><div class="small">${escapeHtml(a.team||'')} · ${escapeHtml(a.position||'')} · ${escapeHtml(a.era||'')}</div><div class="clues">${(r.clues||[]).map(c=>`<div class="clue ${c.match?'good':'bad'}"><b>${escapeHtml(c.label)}</b>${escapeHtml(c.guess)}<br><span class="small">${c.match?'MATCH':'ANSWER: '+escapeHtml(c.answer)}</span></div>`).join('')}</div><p class="small">Your ${league} guess is locked until midnight Eastern.</p>`;}
-async function submit(){if(used)return;const name=$('player').value.trim();selected=players.find(p=>p.name.toLowerCase()===name.toLowerCase());if(!selected){message('Select a player from the suggestions before submitting.','error');return;}if(!confirm(`Lock in ${selected.name} as your one ${league} guess today?`))return;$('submit').disabled=true;$('player').disabled=true;message('Submitting your guess…');try{const r=await fetch('/api/guess',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({league,playerId,guessId:selected.id})});const j=await r.json();if(!r.ok){if(j.state?.used){used=true;$('lockstate').textContent='GUESS USED TODAY';}throw Error(j.error||'Could not submit guess.');}used=true;$('lockstate').textContent='GUESS USED TODAY';message(j.won?'Correct! You got it.':'Guess locked. Here’s the answer.','ok');renderResult(j);}catch(e){message(e.message,'error');if(!used){$('submit').disabled=false;$('player').disabled=false;}}}
-document.querySelectorAll('.league').forEach(b=>b.addEventListener('click',()=>{league=b.dataset.league;loadLeague()}));$('submit').addEventListener('click',submit);let searchTimer; $('player').addEventListener('input',()=>{clearTimeout(searchTimer);const q=$('player').value.trim();if(q.length<2)return;searchTimer=setTimeout(async()=>{try{const r=await get('/api/players?league='+league+'&q='+encodeURIComponent(q));players=r.players;$('playerlist').innerHTML=players.map(p=>`<option value="${escapeHtml(p.name)}"></option>`).join('');}catch(e){message(e.message,'error')}},250)});$('player').addEventListener('keydown',e=>{if(e.key==='Enter')submit()});loadLeague();
-</script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f4f0e6">
+<title>KNOWR — Know the game. Find the player.</title>
+<style>
+:root{--paper:#f4f0e6;--ink:#151716;--blue:#2357d9;--line:#c9c4b8;--muted:#696a64;--green:#dce9d8;--gold:#f4e7bd;--red:#a3342e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:Arial,Helvetica,sans-serif}
+.wrap{max-width:850px;margin:auto;padding:24px 20px 48px}
+.top{display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid var(--ink);padding-bottom:14px}
+.brand{font-size:32px;font-weight:1000;letter-spacing:-2px}
+.brand span{color:var(--blue)}
+.tag{font-size:10px;font-weight:900;letter-spacing:1.5px;text-align:right}
+.hero{padding:34px 0 24px}
+.eyebrow{font-size:11px;font-weight:900;letter-spacing:2px;color:var(--blue)}
+h1{font-size:clamp(38px,8vw,68px);line-height:.92;letter-spacing:-3px;margin:12px 0}
+.hero p{font-size:15px;color:var(--muted);font-weight:600}
+.leagues{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}
+.league{border:2px solid var(--ink);background:transparent;padding:13px 8px;font-weight:900;font-size:13px;cursor:pointer}
+.league.active{background:var(--blue);color:white;border-color:var(--blue)}
+.card{border:2px solid var(--ink);padding:22px;background:#fffdf7}
+.cardhead{display:flex;justify-content:space-between;gap:10px;font-size:10px;letter-spacing:1px;font-weight:900}
+.prompt{font-size:24px;font-weight:950;letter-spacing:-1px;margin:16px 0 6px}
+.sub{font-size:13px;color:var(--muted);line-height:1.5;margin-bottom:18px}
+.inputrow{display:flex;gap:8px}
+.inputrow input{flex:1;min-width:0;border:2px solid var(--ink);background:white;padding:14px;font-size:15px;font-weight:700}
+.guessbtn{border:2px solid var(--ink);background:var(--blue);color:white;padding:0 22px;font-weight:900;cursor:pointer}
+.guessbtn:disabled{opacity:.5;cursor:not-allowed}
+.status{margin-top:12px;font-size:12px;font-weight:800;min-height:18px}
+.status.error{color:var(--red)}
+.status.ok{color:#1d6a42}
+.answer{display:none;margin-top:18px;padding:15px;border:2px solid var(--ink);background:var(--paper)}
+.answer.show{display:block}
+.answer h2{margin:0 0 7px;font-size:24px}
+.clues{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:12px}
+.clue{padding:10px 5px;border:1px solid var(--line);text-align:center;font-size:11px;font-weight:800;overflow-wrap:anywhere}
+.clue b{display:block;font-size:9px;letter-spacing:1px;color:var(--muted);margin-bottom:5px}
+.clue.good{background:var(--green);border-color:#8eae85}
+.clue.bad{background:#eeeae1}
+.foot{display:flex;justify-content:space-between;gap:10px;margin-top:16px;font-size:10px;font-weight:800;color:var(--muted)}
+.history{margin-top:20px;border-top:2px solid var(--ink);padding-top:14px}
+.history h3{font-size:12px;letter-spacing:1px}
+.history p,.small{font-size:12px;color:var(--muted);line-height:1.5}
+.note{font-size:10px;line-height:1.6;color:var(--muted);text-align:center;margin-top:24px}
+.pill{display:inline-block;background:var(--paper);border:1px solid var(--line);padding:5px 8px;font-size:10px;font-weight:900;margin-top:7px}
+.loading{opacity:.6}
+@media(max-width:500px){
+.wrap{padding:17px 12px 35px}
+.card{padding:15px}
+.league{font-size:11px;padding:11px 3px}
+.clues{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.clue{font-size:10px;padding:9px 4px}
+.guessbtn{padding:0 14px}
+.foot{font-size:9px}
+.hero{padding:27px 0 20px}
+}
+</style>
+</head>
+
+<body>
+<div class="wrap">
+
+<header class="top">
+<div class="brand">KNOW<span>R</span></div>
+<div class="tag">FOUR LEAGUES.<br>FOUR DAILY SHOTS.</div>
+</header>
+
+<section class="hero">
+<div class="eyebrow">THE DAILY ATHLETE CHALLENGE</div>
+<h1>You know ball.<br>Prove it.</h1>
+<p>Four leagues. One mystery athlete each day.<br>
+How well do you know the game?</p>
+</section>
+
+<nav class="leagues" aria-label="Choose a league">
+<button class="league active" data-league="NFL">🏈 NFL</button>
+<button class="league" data-league="NBA">🏀 NBA</button>
+<button class="league" data-league="MLB">⚾ MLB</button>
+<button class="league" data-league="NHL">🏒 NHL</button>
+</nav>
+
+<main class="card">
+<div class="cardhead">
+<span>DAILY MYSTERY PLAYER</span>
+<span id="rounddate">EASTERN DAY</span>
+</div>
+
+<div class="prompt">One shot.<br>Make it count.</div>
+
+<div class="sub">
+Search the player pool and lock in your one guess.<br>
+Your clues reveal how close you were.
+</div>
+
+<div class="inputrow">
+<input id="player" list="playerlist" placeholder="Search athlete name…" autocomplete="off">
+<datalist id="playerlist"></datalist>
+<button class="guessbtn" id="submit" disabled>GUESS</button>
+</div>
+
+<div class="status" id="status" role="status"></div>
+<section class="answer" id="answer" aria-live="polite"></section>
+
+<div class="foot">
+<span id="lockstate">ONE DAILY GUESS</span>
+<span>RESET AT MIDNIGHT ET</span>
+</div>
+</main>
+
+<section class="history">
+<h3>PLAYER POOL</h3>
+<p id="poolstatus">Loading player data…</p>
+<span class="pill">PLAYER DATA · CURRENT STARS + LEGENDS</span>
+</section>
+
+<p class="note">
+KNOWR is an independent sports guessing game concept.
+It is not affiliated with or endorsed by the NFL, NBA, MLB, NHL or ESPN.
+ESPN data is provided through unofficial public feeds.
+Player pool coverage is not yet a complete historical archive.
+</p>
+
+</div>
+
+<script>
+const API='/api';
+const leagues=['NFL','NBA','MLB','NHL'];
+
+let league='NFL';
+let players=[];
+let used=false;
+let selected=null;
+let playerId=localStorage.getItem('knowr-player-id');
+
+if(!playerId){
+playerId=crypto.randomUUID();
+localStorage.setItem('knowr-player-id',playerId);
+}
+
+const $=id=>document.getElementById(id);
+
+function message(s,type=''){
+$('status').textContent=s;
+$('status').className='status '+type;
+}
+
+async function get(url){
+const r=await fetch(API+url);
+const j=await r.json();
+if(!r.ok)throw Error(j.error||'Request failed');
+return j;
+}
+
+async function loadLeague(){
+
+document.querySelectorAll('.league').forEach(b=>
+b.classList.toggle('active',b.dataset.league===league)
+);
+
+$('rounddate').textContent=new Intl.DateTimeFormat('en-US',{
+timeZone:'America/New_York',
+month:'short',
+day:'numeric',
+year:'numeric'
+}).format(new Date()).toUpperCase();
+
+$('player').value='';
+$('player').disabled=false;
+$('answer').className='answer';
+$('answer').innerHTML='';
+
+message('Loading player list…');
+$('poolstatus').textContent='Loading '+league+' player data…';
+$('submit').disabled=true;
+selected=null;
+
+try{
+
+const [pool,state]=await Promise.all([
+get('/players?league='+league),
+get('/state?league='+league+'&playerId='+playerId)
+]);
+
+players=pool.players;
+used=state.used;
+
+$('playerlist').innerHTML=players.map(p=>
+`<option value="${escapeHtml(p.name)}"></option>`
+).join('');
+
+$('poolstatus').textContent=
+`${pool.count.toLocaleString()} ${league} players available in this build.
+Player data includes current rosters and a curated historical starter set.`;
+
+if(used){
+
+$('submit').disabled=true;
+$('player').disabled=true;
+$('lockstate').textContent='GUESS USED TODAY';
+
+message('You already used your '+league+' guess today. Come back after midnight ET.','ok');
+
+if(state.result)renderResult(state.result);
+
+}else{
+
+$('submit').disabled=false;
+$('player').disabled=false;
+$('lockstate').textContent='ONE DAILY GUESS';
+
+message('Choose a player from the list. You only get one shot.');
+
+}
+
+}catch(e){
+
+message(e.message,'error');
+$('poolstatus').textContent='Could not load player data. Refresh to try again.';
+$('submit').disabled=true;
+
+}
+
+}
+
+function escapeHtml(s){
+return String(s??'').replace(/[&<>"']/g,c=>({
+'&':'&amp;',
+'<':'&lt;',
+'>':'&gt;',
+'"':'&quot;',
+"'":'&#39;'
+}[c]));
+}
+
+function renderResult(r){
+
+const a=r.answer||{};
+
+$('answer').className='answer show';
+
+$('answer').innerHTML=`
+<h2>${r.won?'That’s a hit!':'The mystery player was '+escapeHtml(a.name)+'.'}</h2>
+<div class="small">${escapeHtml(a.team||'')} · ${escapeHtml(a.position||'')} · ${escapeHtml(a.era||'')}</div>
+<div class="clues">
+${(r.clues||[]).map(c=>`
+<div class="clue ${c.match?'good':'bad'}">
+<b>${escapeHtml(c.label)}</b>
+${escapeHtml(c.guess)}
+<br>
+<span class="small">${c.match?'MATCH':'ANSWER: '+escapeHtml(c.answer)}</span>
+</div>
+`).join('')}
+</div>
+<p class="small">Your ${league} guess is locked until midnight Eastern.</p>
+`;
+
+}
+
+async function submit(){
+
+if(used)return;
+
+const name=$('player').value.trim();
+
+selected=players.find(p=>
+p.name.toLowerCase()===name.toLowerCase()
+);
+
+if(!selected){
+message('Select a player from the suggestions before submitting.','error');
+return;
+}
+
+if(!confirm(`Lock in ${selected.name} as your one ${league} guess today?`))return;
+
+$('submit').disabled=true;
+$('player').disabled=true;
+
+message('Submitting your guess…');
+
+try{
+
+const r=await fetch('/api/guess',{
+method:'POST',
+headers:{'Content-Type':'application/json'},
+body:JSON.stringify({
+league,
+playerId,
+guessId:selected.id
+})
+});
+
+const j=await r.json();
+
+if(!r.ok){
+if(j.state?.used){
+used=true;
+$('lockstate').textContent='GUESS USED TODAY';
+}
+throw Error(j.error||'Could not submit guess.');
+}
+
+used=true;
+$('lockstate').textContent='GUESS USED TODAY';
+
+message(
+j.won?'Correct! You got it.':'Guess locked. Here’s the answer.',
+'ok'
+);
+
+renderResult(j);
+
+}catch(e){
+
+message(e.message,'error');
+
+if(!used){
+$('submit').disabled=false;
+$('player').disabled=false;
+}
+
+}
+
+}
+
+document.querySelectorAll('.league').forEach(b=>
+b.addEventListener('click',()=>{
+league=b.dataset.league;
+loadLeague();
+})
+);
+
+$('submit').addEventListener('click',submit);
+
+let searchTimer;
+
+$('player').addEventListener('input',()=>{
+
+clearTimeout(searchTimer);
+
+const q=$('player').value.trim();
+
+if(q.length<2)return;
+
+searchTimer=setTimeout(async()=>{
+
+try{
+
+const r=await get('/players?league='+league+'&q='+encodeURIComponent(q));
+
+players=r.players;
+
+$('playerlist').innerHTML=players.map(p=>
+`<option value="${escapeHtml(p.name)}"></option>`
+).join('');
+
+}catch(e){
+
+message(e.message,'error');
+
+}
+
+},250);
+
+});
+
+$('player').addEventListener('keydown',e=>{
+if(e.key==='Enter')submit();
+});
+
+loadLeague();
+</script>
+
+</body>
+</html>

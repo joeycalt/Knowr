@@ -74,6 +74,204 @@ function legendPool(code) {
   }));
 }
 
+/*
+ * Curated active-player list.
+ * Only players on this list can enter the active pool.
+ * Historical players from legends.mjs remain included.
+ */
+
+const POPULAR_PLAYERS = {
+  NFL: [
+    'Patrick Mahomes',
+    'Josh Allen',
+    'Lamar Jackson',
+    'Joe Burrow',
+    'Jalen Hurts',
+    'Justin Herbert',
+    'Dak Prescott',
+    'Jared Goff',
+    'Brock Purdy',
+    'Matthew Stafford',
+    'Aaron Rodgers',
+    'Russell Wilson',
+    'Caleb Williams',
+    'Jayden Daniels',
+    'Drake Maye',
+    'C.J. Stroud',
+    'Tua Tagovailoa',
+    'Trevor Lawrence',
+    'Derrick Henry',
+    'Saquon Barkley',
+    'Christian McCaffrey',
+    'Josh Jacobs',
+    'Jonathan Taylor',
+    'Bijan Robinson',
+    'Jahmyr Gibbs',
+    'Nick Chubb',
+    'Alvin Kamara',
+    'Travis Kelce',
+    'George Kittle',
+    'Mark Andrews',
+    'Sam LaPorta',
+    'T.J. Hockenson',
+    'Tyreek Hill',
+    'Justin Jefferson',
+    "Ja'Marr Chase",
+    'CeeDee Lamb',
+    'A.J. Brown',
+    'Amon-Ra St. Brown',
+    'Mike Evans',
+    'Davante Adams',
+    'DK Metcalf',
+    'Puka Nacua',
+    'Nico Collins',
+    'Garrett Wilson',
+    'Deebo Samuel',
+    'Terry McLaurin',
+    'Myles Garrett',
+    'T.J. Watt',
+    'Micah Parsons',
+    'Chris Jones',
+    'Nick Bosa',
+    'Maxx Crosby',
+    'Sauce Gardner',
+    'Patrick Surtain II',
+    'Fred Warner',
+    'Roquan Smith',
+    'Travis Hunter'
+  ],
+
+  NBA: [
+    'LeBron James',
+    'Stephen Curry',
+    'Kevin Durant',
+    'Giannis Antetokounmpo',
+    'Nikola Jokic',
+    'Luka Doncic',
+    'Jayson Tatum',
+    'Joel Embiid',
+    'Shai Gilgeous-Alexander',
+    'Anthony Edwards',
+    'Victor Wembanyama',
+    'Donovan Mitchell',
+    'Devin Booker',
+    'Ja Morant',
+    'Trae Young',
+    'Tyrese Haliburton',
+    'Damian Lillard',
+    'Kyrie Irving',
+    'Jimmy Butler',
+    'Jaylen Brown',
+    'Anthony Davis',
+    'Kawhi Leonard',
+    'Paul George',
+    'James Harden',
+    'Karl-Anthony Towns',
+    'Bam Adebayo',
+    'Jalen Brunson',
+    'DeMar DeRozan',
+    'Zion Williamson',
+    'Paolo Banchero',
+    'Cade Cunningham',
+    'Tyrese Maxey',
+    'Scottie Barnes',
+    'Chet Holmgren',
+    'Evan Mobley',
+    'Jamal Murray',
+    'Klay Thompson',
+    'Draymond Green',
+    'Russell Westbrook',
+    'Derrick Rose',
+    'Chris Paul'
+  ],
+
+  MLB: [
+    'Shohei Ohtani',
+    'Aaron Judge',
+    'Mookie Betts',
+    'Mike Trout',
+    'Bryce Harper',
+    'Juan Soto',
+    'Ronald Acuna Jr.',
+    'Freddie Freeman',
+    'Manny Machado',
+    'Fernando Tatis Jr.',
+    'Vladimir Guerrero Jr.',
+    'Jose Ramirez',
+    'Corey Seager',
+    'Francisco Lindor',
+    'Bobby Witt Jr.',
+    'Gunnar Henderson',
+    'Julio Rodriguez',
+    'Yordan Alvarez',
+    'Kyle Tucker',
+    'Rafael Devers',
+    'Pete Alonso',
+    'Paul Goldschmidt',
+    'Trea Turner',
+    'Cody Bellinger',
+    'Alex Bregman',
+    'Bo Bichette',
+    'Adley Rutschman',
+    'Cal Raleigh',
+    'Gerrit Cole',
+    'Zack Wheeler',
+    'Jacob deGrom',
+    'Max Scherzer',
+    'Justin Verlander',
+    'Corbin Burnes',
+    'Tarik Skubal',
+    'Chris Sale',
+    'Logan Webb',
+    'Spencer Strider',
+    'Paul Skenes',
+    'Yoshinobu Yamamoto',
+    'Clayton Kershaw'
+  ],
+
+  NHL: [
+    'Connor McDavid',
+    'Nathan MacKinnon',
+    'Sidney Crosby',
+    'Alex Ovechkin',
+    'Auston Matthews',
+    'Leon Draisaitl',
+    'Nikita Kucherov',
+    'David Pastrnak',
+    'Mikko Rantanen',
+    'Kirill Kaprizov',
+    'Jack Hughes',
+    'Cale Makar',
+    'Artemi Panarin',
+    'Matthew Tkachuk',
+    'Brady Tkachuk',
+    'Elias Pettersson',
+    'William Nylander',
+    'Mitch Marner',
+    'Kyle Connor',
+    'Jason Robertson',
+    'Sebastian Aho',
+    'Steven Stamkos',
+    'Patrick Kane',
+    'Jonathan Toews',
+    'Evgeni Malkin',
+    'Brad Marchand',
+    'Mark Stone',
+    'Quinn Hughes',
+    'Adam Fox',
+    'Victor Hedman',
+    'Roman Josi',
+    'Charlie McAvoy',
+    'Rasmus Dahlin',
+    'Igor Shesterkin',
+    'Andrei Vasilevskiy',
+    'Connor Hellebuyck',
+    'Juuse Saros',
+    'Carey Price',
+    'Marc-Andre Fleury'
+  ]
+};
+
 async function pool(code) {
   const k = 'pool:' + code;
   const hit = cache.get(k);
@@ -84,9 +282,11 @@ async function pool(code) {
 
   try {
     const { sport, league } = LEAGUES[code];
-    const root = `https://site.api.espn.com/apis/site/v2/sports/${sport}/${league}`;
+    const root =
+      `https://site.api.espn.com/apis/site/v2/sports/${sport}/${league}`;
 
     const td = await espn(`${root}/teams?limit=1000`);
+
     const teams =
       td.sports?.[0]?.leagues?.[0]?.teams ||
       td.leagues?.[0]?.teams ||
@@ -103,7 +303,9 @@ async function pool(code) {
           return (r.athletes || [])
             .flatMap(g =>
               (Array.isArray(g.items) ? g.items : [g])
-                .map(p => normalizeESPN(p, t.displayName || t.name || ''))
+                .map(p =>
+                  normalizeESPN(p, t.displayName || t.name || '')
+                )
             )
             .filter(p => p.name);
         } catch {
@@ -117,9 +319,17 @@ async function pool(code) {
     console.warn('ESPN unavailable', code, e.message);
   }
 
+  const allowed = new Set(
+    (POPULAR_PLAYERS[code] || []).map(norm)
+  );
+
+  const popularLive = live.filter(p =>
+    allowed.has(norm(p.name))
+  );
+
   const map = new Map();
 
-  for (const p of [...legendPool(code), ...live]) {
+  for (const p of [...legendPool(code), ...popularLive]) {
     map.set(p.id, p);
   }
 
@@ -175,6 +385,12 @@ function clues(g, t) {
         ? `${Math.floor(t.height / 12)}′${t.height % 12}″`
         : '—',
       match: !!(g.height && t.height && g.height === t.height)
+    },
+    {
+      label: 'ERA',
+      guess: g.era || '—',
+      answer: t.era || '—',
+      match: !!(g.era && t.era && g.era === t.era)
     },
     {
       label: 'COLLEGE',
@@ -247,6 +463,7 @@ async function getDailyGuesses(code, id, day) {
 function buildHistory(rows, players, target) {
   return rows.map((row, index) => {
     const guess = players.find(p => p.id === row.guess_id);
+
     if (!guess) return null;
 
     return {
@@ -292,7 +509,9 @@ export default async req => {
       const code = (u.searchParams.get('league') || '').toUpperCase();
 
       if (!LEAGUES[code]) {
-        return response(400, { error: 'Choose NFL, NBA, MLB or NHL.' });
+        return response(400, {
+          error: 'Choose NFL, NBA, MLB or NHL.'
+        });
       }
 
       const players = await pool(code);
@@ -308,7 +527,7 @@ export default async req => {
         league: code,
         count: list.length,
         players: list.slice(0, 100),
-        source: 'ESPN public roster feeds plus curated historical names',
+        source: 'Curated active players plus historical players',
         warning: 'Historical coverage is a starter set, not a complete archive.'
       });
     }
@@ -318,7 +537,9 @@ export default async req => {
       const id = u.searchParams.get('playerId') || '';
 
       if (!LEAGUES[code] || !/^[a-f0-9-]{36}$/i.test(id)) {
-        return response(400, { error: 'Invalid league or player ID.' });
+        return response(400, {
+          error: 'Invalid league or player ID.'
+        });
       }
 
       const day = etDay();
@@ -328,7 +549,9 @@ export default async req => {
       const target = targetFor(code, players, day);
 
       if (!target) {
-        return response(503, { error: 'Mystery player unavailable.' });
+        return response(503, {
+          error: 'Mystery player unavailable.'
+        });
       }
 
       const guesses = buildHistory(rows, players, target);
@@ -339,7 +562,6 @@ export default async req => {
         league: code,
         dayET: day,
         maxGuesses: MAX_GUESSES,
-        eraHint: target.era,
         attemptsUsed: guesses.length,
         attemptsRemaining: Math.max(0, MAX_GUESSES - guesses.length),
         complete,
@@ -369,7 +591,6 @@ export default async req => {
 
       const day = etDay();
       const rows = await getDailyGuesses(code, id, day);
-
       const players = await pool(code);
       const target = targetFor(code, players, day);
 

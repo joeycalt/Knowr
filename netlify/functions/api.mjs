@@ -177,12 +177,6 @@ function clues(g, t) {
       match: !!(g.height && t.height && g.height === t.height)
     },
     {
-      label: 'ERA',
-      guess: g.era || '—',
-      answer: t.era || '—',
-      match: !!(g.era && t.era && g.era === t.era)
-    },
-    {
       label: 'COLLEGE',
       guess: g.college || '—',
       answer: t.college || '—',
@@ -345,6 +339,7 @@ export default async req => {
         league: code,
         dayET: day,
         maxGuesses: MAX_GUESSES,
+        eraHint: target.era,
         attemptsUsed: guesses.length,
         attemptsRemaining: Math.max(0, MAX_GUESSES - guesses.length),
         complete,

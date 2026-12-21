@@ -1,239 +1,105 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f4f0e6">
 <title>KNOWR — You know ball. Prove it.</title>
+
 <style>
-:root {
-  --paper: #f4f0e6;
-  --ink: #151716;
-  --blue: #2357d9;
-  --green: #dce9d8;
-  --gray: #eeeae1;
-  --line: #c9c4b8;
+:root{
+  --paper:#f4f0e6;
+  --ink:#151716;
+  --blue:#2357d9;
+  --line:#c9c4b8;
+  --muted:#696a64;
+  --green:#dce9d8;
+  --red:#a3342e;
 }
-* { box-sizing: border-box; }
-body {
-  margin: 0;
-  background: var(--paper);
-  color: var(--ink);
-  font-family: Arial, Helvetica, sans-serif;
+*{box-sizing:border-box}
+body{
+  margin:0;
+  background:var(--paper);
+  color:var(--ink);
+  font-family:Arial,Helvetica,sans-serif;
 }
-.wrap {
-  max-width: 850px;
-  margin: auto;
-  padding: 24px 18px 48px;
+.wrap{max-width:850px;margin:auto;padding:24px 20px 48px}
+.top{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  border-bottom:3px solid var(--ink);
+  padding-bottom:14px;
 }
-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  border-bottom: 3px solid var(--ink);
-  padding-bottom: 14px;
+.brand{font-size:32px;font-weight:1000;letter-spacing:-2px}
+.brand span{color:var(--blue)}
+.tag{font-size:10px;font-weight:900;letter-spacing:1.5px;text-align:right}
+.hero{padding:34px 0 24px}
+.eyebrow{font-size:11px;font-weight:900;letter-spacing:2px;color:var(--blue)}
+h1{font-size:clamp(38px,8vw,68px);line-height:.92;letter-spacing:-3px;margin:12px 0}
+.hero p{font-size:15px;color:var(--muted);font-weight:600}
+.leagues{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}
+.league{
+  border:2px solid var(--ink);
+  background:transparent;
+  padding:13px 8px;
+  font-weight:900;
+  font-size:13px;
+  cursor:pointer;
 }
-.logo {
-  font-size: 34px;
-  font-weight: 1000;
-  letter-spacing: -2px;
+.league.active{background:var(--blue);color:white;border-color:var(--blue)}
+.card{border:2px solid var(--ink);padding:22px;background:#fffdf7}
+.cardhead{display:flex;justify-content:space-between;gap:10px;font-size:10px;letter-spacing:1px;font-weight:900}
+.prompt{font-size:24px;font-weight:950;letter-spacing:-1px;margin:16px 0 6px}
+.sub{font-size:13px;color:var(--muted);line-height:1.5;margin-bottom:18px}
+.inputrow{display:flex;gap:8px}
+.inputrow input{
+  flex:1;min-width:0;border:2px solid var(--ink);
+  background:white;padding:14px;font-size:15px;font-weight:700;
 }
-.logo span { color: var(--blue); }
-.tag {
-  font-size: 10px;
-  font-weight: 900;
-  letter-spacing: 1px;
-  text-align: right;
+.guessbtn{
+  border:2px solid var(--ink);background:var(--blue);
+  color:white;padding:0 22px;font-weight:900;cursor:pointer;
 }
-.hero { padding: 35px 0 25px; }
-.eyebrow {
-  color: var(--blue);
-  font-size: 11px;
-  font-weight: 900;
-  letter-spacing: 2px;
+.guessbtn:disabled{opacity:.5;cursor:not-allowed}
+.status{margin-top:12px;font-size:12px;font-weight:800;min-height:18px}
+.status.error{color:var(--red)}
+.status.ok{color:#1d6a42}
+.foot{
+  display:flex;justify-content:space-between;gap:10px;
+  margin-top:16px;font-size:10px;font-weight:800;color:var(--muted);
 }
-h1 {
-  font-size: clamp(40px, 8vw, 70px);
-  line-height: .92;
-  letter-spacing: -3px;
-  margin: 12px 0;
+.history{margin-top:20px;border-top:2px solid var(--ink);padding-top:14px}
+.history h3{font-size:12px;letter-spacing:1px}
+.history p,.small{font-size:12px;color:var(--muted);line-height:1.5}
+.guess-card{
+  margin-top:12px;padding:14px;
+  border:1px solid var(--line);background:#fffdf7;
 }
-.hero p {
-  font-size: 15px;
-  color: #666;
-  line-height: 1.5;
+.guess-title{font-weight:900;font-size:13px}
+.clues{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:12px}
+.clue{
+  padding:10px 5px;border:1px solid var(--line);
+  text-align:center;font-size:11px;font-weight:800;overflow-wrap:anywhere;
 }
-.leagues {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 8px;
-  margin-bottom: 15px;
+.clue b{display:block;font-size:9px;letter-spacing:1px;color:var(--muted);margin-bottom:5px}
+.clue.good{background:var(--green);border-color:#8eae85}
+.clue.bad{background:#eeeae1}
+.note{font-size:10px;line-height:1.6;color:var(--muted);text-align:center;margin-top:24px}
+.pill{
+  display:inline-block;background:var(--paper);
+  border:1px solid var(--line);padding:5px 8px;
+  font-size:10px;font-weight:900;margin-top:7px;
 }
-.league {
-  padding: 13px 5px;
-  background: transparent;
-  border: 2px solid var(--ink);
-  font-weight: 900;
-  cursor: pointer;
-}
-.league.active {
-  background: var(--blue);
-  color: white;
-  border-color: var(--blue);
-}
-.card {
-  background: #fffdf7;
-  border: 2px solid var(--ink);
-  padding: 22px;
-}
-.cardhead {
-  display: flex;
-  justify-content: space-between;
-  font-size: 10px;
-  font-weight: 900;
-  letter-spacing: 1px;
-}
-.prompt {
-  font-size: 25px;
-  font-weight: 950;
-  margin: 18px 0 8px;
-}
-.sub {
-  font-size: 13px;
-  line-height: 1.5;
-  color: #666;
-  margin-bottom: 18px;
-}
-.inputrow {
-  display: flex;
-  gap: 8px;
-}
-input {
-  flex: 1;
-  min-width: 0;
-  padding: 14px;
-  border: 2px solid var(--ink);
-  font-size: 15px;
-  font-weight: 700;
-}
-.guessbtn {
-  padding: 0 20px;
-  background: var(--blue);
-  color: white;
-  border: 2px solid var(--ink);
-  font-weight: 900;
-  cursor: pointer;
-}
-.guessbtn:disabled {
-  opacity: .5;
-  cursor: not-allowed;
-}
-.status {
-  min-height: 20px;
-  margin-top: 12px;
-  font-size: 12px;
-  font-weight: 800;
-}
-.error { color: #a3342e; }
-.ok { color: #1d6a42; }
-.progress {
-  margin-top: 18px;
-  font-size: 12px;
-  font-weight: 900;
-}
-.dots {
-  display: flex;
-  gap: 7px;
-  margin-top: 9px;
-}
-.dot {
-  width: 25px;
-  height: 8px;
-  background: #ddd8cd;
-}
-.dot.done { background: var(--blue); }
-.dot.win { background: #5b8b50; }
-.attempt {
-  border-top: 2px solid var(--line);
-  padding: 15px 0;
-}
-.attempthead {
-  display: flex;
-  justify-content: space-between;
-  font-size: 11px;
-  font-weight: 900;
-  margin-bottom: 9px;
-}
-.clues {
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 6px;
-  margin-top: 10px;
-}
-.clue {
-  padding: 10px 5px;
-  border: 1px solid var(--line);
-  text-align: center;
-  font-size: 11px;
-  font-weight: 800;
-  overflow-wrap: anywhere;
-}
-.clue b {
-  display: block;
-  font-size: 9px;
-  margin-bottom: 5px;
-  letter-spacing: 1px;
-}
-.clue.good {
-  background: var(--green);
-  border-color: #8eae85;
-}
-.clue.bad { background: var(--gray); }
-.small {
-  font-size: 12px;
-  color: #666;
-  line-height: 1.5;
-}
-.answer {
-  display: none;
-  margin-top: 18px;
-  padding: 15px;
-  border: 2px solid var(--ink);
-  background: var(--paper);
-}
-.answer.show { display: block; }
-.answer h2 { margin: 0 0 7px; }
-.foot {
-  display: flex;
-  justify-content: space-between;
-  margin-top: 16px;
-  gap: 10px;
-  font-size: 10px;
-  font-weight: 900;
-  color: #666;
-}
-.pool {
-  margin-top: 20px;
-  border-top: 2px solid var(--ink);
-  padding-top: 14px;
-}
-.pool h3 {
-  font-size: 12px;
-  letter-spacing: 1px;
-}
-.note {
-  font-size: 10px;
-  line-height: 1.6;
-  color: #666;
-  text-align: center;
-  margin-top: 24px;
-}
-@media(max-width:500px) {
-  .wrap { padding: 17px 12px 35px; }
-  .card { padding: 15px; }
-  .league { font-size: 11px; }
-  .clues { grid-template-columns: repeat(2, 1fr); }
-  .clue { font-size: 10px; }
-  .guessbtn { padding: 0 13px; }
+@media(max-width:500px){
+  .wrap{padding:17px 12px 35px}
+  .card{padding:15px}
+  .league{font-size:11px;padding:11px 3px}
+  .clues{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+  .clue{font-size:10px;padding:9px 4px}
+  .guessbtn{padding:0 14px}
+  .foot{font-size:9px}
+  .hero{padding:27px 0 20px}
 }
 </style>
 </head>
@@ -241,19 +107,19 @@ input {
 <body>
 <div class="wrap">
 
-<header>
-  <div class="logo">KNOW<span>R</span></div>
-  <div class="tag">FOUR LEAGUES.<br>FOUR DAILY CHALLENGES.</div>
+<header class="top">
+  <div class="brand">KNOW<span>R</span></div>
+  <div class="tag">FOUR LEAGUES.<br>SIX GUESSES EACH.</div>
 </header>
 
 <section class="hero">
   <div class="eyebrow">THE DAILY ATHLETE CHALLENGE</div>
   <h1>You know ball.<br>Prove it.</h1>
   <p>Four leagues. One mystery athlete each day.<br>
-  Six guesses. How well do you know the game?</p>
+  Six chances to figure out who it is.</p>
 </section>
 
-<nav class="leagues">
+<nav class="leagues" aria-label="Choose a league">
   <button class="league active" data-league="NFL">🏈 NFL</button>
   <button class="league" data-league="NBA">🏀 NBA</button>
   <button class="league" data-league="MLB">⚾ MLB</button>
@@ -261,96 +127,66 @@ input {
 </nav>
 
 <main class="card">
-
-<div class="cardhead">
-  <span>DAILY MYSTERY PLAYER</span>
-  <span id="rounddate">EASTERN DAY</span>
-</div>
-
-<div class="prompt">Who are you guessing?</div>
-
-<div class="sub">
-  Search for an athlete and submit your guess.<br>
-  Use the clues to find today's mystery player.
-</div>
-
-<div class="inputrow">
-  <input id="player" list="playerlist"
-         placeholder="Search athlete name…"
-         autocomplete="off">
-  <datalist id="playerlist"></datalist>
-  <button class="guessbtn" id="submit" disabled>GUESS</button>
-</div>
-
-<div class="status" id="status"></div>
-
-<div class="progress">
-  <span id="attemptlabel">0 OF 6 GUESSES USED</span>
-  <div class="dots" id="dots">
-    <div class="dot"></div>
-    <div class="dot"></div>
-    <div class="dot"></div>
-    <div class="dot"></div>
-    <div class="dot"></div>
-    <div class="dot"></div>
+  <div class="cardhead">
+    <span>DAILY MYSTERY PLAYER</span>
+    <span id="rounddate">EASTERN DAY</span>
   </div>
-</div>
 
-<section id="history"></section>
-<section class="answer" id="answer"></section>
+  <div class="prompt">Six guesses.<br>Find the player.</div>
 
-<div class="foot">
-  <span id="lockstate">6 GUESSES AVAILABLE</span>
-  <span>RESET AT MIDNIGHT ET</span>
-</div>
+  <div class="sub">
+    Search for an athlete and submit your guess.<br>
+    Use the clues to narrow down the mystery player.
+  </div>
 
+  <div class="inputrow">
+    <input id="player" list="playerlist" placeholder="Search athlete name…" autocomplete="off">
+    <datalist id="playerlist"></datalist>
+    <button class="guessbtn" id="submit" disabled>GUESS</button>
+  </div>
+
+  <div class="status" id="status" role="status"></div>
+  <section id="history-guesses" aria-live="polite"></section>
+
+  <div class="foot">
+    <span id="lockstate">6 GUESSES REMAINING</span>
+    <span>RESET AT MIDNIGHT ET</span>
+  </div>
 </main>
 
-<section class="pool">
+<section class="history">
   <h3>PLAYER POOL</h3>
-  <p class="small" id="poolstatus">Loading player data…</p>
-  <p class="small">CURRENT STARS + HISTORICAL LEGENDS</p>
+  <p id="poolstatus">Loading player data…</p>
+  <span class="pill">PLAYER DATA · CURRENT STARS + LEGENDS</span>
 </section>
 
 <p class="note">
   KNOWR is an independent sports guessing game concept.
   It is not affiliated with or endorsed by the NFL, NBA, MLB, NHL or ESPN.
+  ESPN data is provided through unofficial public feeds.
+  Player pool coverage is not yet a complete historical archive.
 </p>
 
 </div>
 
 <script>
-const API = '/api';
+const API='/api';
 
-let league = 'NFL';
-let players = [];
-let guesses = [];
-let complete = false;
-let selected = null;
+let league='NFL';
+let players=[];
+let guesses=[];
+let complete=false;
+let playerId=localStorage.getItem('knowr-player-id');
 
-let playerId = localStorage.getItem('knowr-player-id');
-
-if (!playerId) {
-  playerId = crypto.randomUUID();
-  localStorage.setItem('knowr-player-id', playerId);
+if(!playerId){
+  playerId=crypto.randomUUID();
+  localStorage.setItem('knowr-player-id',playerId);
 }
 
-const $ = id => document.getElementById(id);
+const $=id=>document.getElementById(id);
 
-function message(text, type = '') {
-  $('status').textContent = text;
-  $('status').className = 'status ' + type;
-}
-
-async function get(url) {
-  const r = await fetch(API + url);
-  const j = await r.json();
-  if (!r.ok) throw Error(j.error || 'Request failed');
-  return j;
-}
-
-function escapeHtml(s) {
-  return String(s ?? '').replace(/[&<>"']/g, c => ({
+function escapeHtml(s){
+  return String(s??'').replace(/[&<>"']/g,c=>({
     '&':'&amp;',
     '<':'&lt;',
     '>':'&gt;',
@@ -359,154 +195,149 @@ function escapeHtml(s) {
   }[c]));
 }
 
-function renderDots() {
-  $('attemptlabel').textContent =
-    `${guesses.length} OF 6 GUESSES USED`;
-
-  $('dots').innerHTML = Array.from({length:6}, (_,i) => {
-    let cls = 'dot';
-    if (i < guesses.length) cls += ' done';
-    if (guesses[i]?.won) cls += ' win';
-    return `<div class="${cls}"></div>`;
-  }).join('');
+function message(s,type=''){
+  $('status').textContent=s;
+  $('status').className='status '+type;
 }
 
-function renderGuess(g) {
-  const result = g.result || g;
+async function get(url){
+  const r=await fetch(API+url);
+  const j=await r.json();
+  if(!r.ok)throw Error(j.error||'Request failed');
+  return j;
+}
 
-  return `
-  <div class="attempt">
-    <div class="attempthead">
-      <span>GUESS ${g.attempt}</span>
-      <span>${result.won ? '✓ CORRECT' : 'INCORRECT'}</span>
-    </div>
-    <div class="small"><strong>${escapeHtml(g.guess || '')}</strong></div>
-    <div class="clues">
-      ${(result.clues || []).map(c => `
-        <div class="clue ${c.match ? 'good' : 'bad'}">
-          <b>${escapeHtml(c.label)}</b>
-          ${escapeHtml(c.guess)}
-          <br>
-          <span class="small">
-            ${c.match ? 'MATCH' : 'ANSWER: ' + escapeHtml(c.answer)}
-          </span>
+function renderGuesses(){
+  const remaining=Math.max(0,6-guesses.length);
+
+  $('lockstate').textContent=complete
+    ? 'GAME COMPLETE'
+    : remaining+' GUESSES REMAINING';
+
+  $('history-guesses').innerHTML=guesses.map((g,i)=>{
+    const a=g.answer||{};
+    return `
+      <div class="guess-card">
+        <div class="guess-title">
+          GUESS ${i+1}: ${escapeHtml(g.guess||'')}
+          ${g.won?' — CORRECT!':''}
         </div>
-      `).join('')}
-    </div>
-  </div>`;
+        <div class="clues">
+          ${(g.clues||[]).map(c=>`
+            <div class="clue ${c.match?'good':'bad'}">
+              <b>${escapeHtml(c.label)}</b>
+              ${escapeHtml(c.guess)}
+              <br>
+              <span class="small">
+                ${c.match?'MATCH':'ANSWER: '+escapeHtml(c.answer)}
+              </span>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  if(complete){
+    const last=guesses[guesses.length-1];
+    const answer=last?.answer?.name || 'Unknown';
+
+    $('history-guesses').innerHTML+=`
+      <div class="guess-card">
+        <h2>${last?.won?'You got it!':'The mystery player was '+escapeHtml(answer)+'.'}</h2>
+        <p class="small">Come back tomorrow for a new player.</p>
+      </div>
+    `;
+  }
 }
 
-function renderHistory() {
-  $('history').innerHTML = guesses.map(renderGuess).join('');
-  renderDots();
-}
+async function loadLeague(){
+  document.querySelectorAll('.league').forEach(b=>
+    b.classList.toggle('active',b.dataset.league===league)
+  );
 
-function renderAnswer(name, won) {
-  $('answer').className = 'answer show';
-  $('answer').innerHTML = `
-    <h2>${won ? 'That’s a hit!' : 'Game over!'}</h2>
-    <p>The mystery player was <strong>${escapeHtml(name)}</strong>.</p>
-    <p class="small">Come back tomorrow for a new challenge.</p>
-  `;
-}
+  $('rounddate').textContent=new Intl.DateTimeFormat('en-US',{
+    timeZone:'America/New_York',
+    month:'short',
+    day:'numeric',
+    year:'numeric'
+  }).format(new Date()).toUpperCase();
 
-function updateControls() {
-  $('submit').disabled = complete;
-  $('player').disabled = complete;
+  $('player').value='';
+  $('player').disabled=false;
+  $('submit').disabled=true;
+  $('history-guesses').innerHTML='';
+  $('poolstatus').textContent='Loading '+league+' player data…';
+  message('Loading game…');
 
-  $('lockstate').textContent = complete
-    ? 'DAILY GAME COMPLETE'
-    : `${6 - guesses.length} GUESSES REMAINING`;
-}
+  guesses=[];
+  complete=false;
 
-async function loadLeague() {
-  document.querySelectorAll('.league').forEach(b => {
-    b.classList.toggle('active', b.dataset.league === league);
-  });
-
-  $('rounddate').textContent =
-    new Intl.DateTimeFormat('en-US', {
-      timeZone:'America/New_York',
-      month:'short',
-      day:'numeric',
-      year:'numeric'
-    }).format(new Date()).toUpperCase();
-
-  $('player').value = '';
-  $('player').disabled = false;
-  $('answer').className = 'answer';
-  $('answer').innerHTML = '';
-  $('history').innerHTML = '';
-  $('playerlist').innerHTML = '';
-  $('submit').disabled = true;
-
-  players = [];
-  guesses = [];
-  complete = false;
-  selected = null;
-
-  message('Loading ' + league + '…');
-  $('poolstatus').textContent = 'Loading ' + league + ' player data…';
-
-  try {
-    const [pool, state] = await Promise.all([
-      get('/players?league=' + league),
-      get('/state?league=' + league + '&playerId=' + playerId)
+  try{
+    const [pool,state]=await Promise.all([
+      get('/players?league='+league),
+      get('/state?league='+league+'&playerId='+playerId)
     ]);
 
-    players = pool.players || [];
-    guesses = state.guesses || [];
-    complete = !!state.complete;
+    players=pool.players||[];
+    guesses=state.guesses||[];
+    complete=!!state.complete;
 
-    $('playerlist').innerHTML = players.map(p =>
+    $('playerlist').innerHTML=players.map(p=>
       `<option value="${escapeHtml(p.name)}"></option>`
     ).join('');
 
-    $('poolstatus').textContent =
+    $('poolstatus').textContent=
       `${pool.count.toLocaleString()} ${league} players available.`;
 
-    renderHistory();
+    renderGuesses();
 
-    if (complete) {
-      const last = guesses[guesses.length - 1];
-      const name = state.answer || last?.answer?.name || '';
-
-      renderAnswer(name, !!state.won);
-      message(state.won ? 'You got it!' : 'You used all six guesses.', 'ok');
-    } else {
-      message(`${6 - guesses.length} guesses remaining. Find today's player.`);
+    if(complete){
+      $('player').disabled=true;
+      $('submit').disabled=true;
+      message(
+        state.won?'You solved today’s mystery!':'You’ve used all six guesses. See you tomorrow.',
+        'ok'
+      );
+    }else{
+      $('player').disabled=false;
+      $('submit').disabled=false;
+      message(
+        `${state.attemptsRemaining} guesses remaining. Choose your player.`
+      );
     }
 
-    updateControls();
-
-  } catch (e) {
-    message(e.message, 'error');
-    $('poolstatus').textContent =
-      'Could not load player data. Refresh to try again.';
-    $('submit').disabled = true;
+  }catch(e){
+    message(e.message,'error');
+    $('poolstatus').textContent='Could not load player data. Refresh to try again.';
+    $('submit').disabled=true;
   }
 }
 
-async function submit() {
-  if (complete) return;
+async function submit(){
+  if(complete)return;
 
-  const name = $('player').value.trim();
+  const name=$('player').value.trim();
 
-  selected = players.find(p =>
-    p.name.toLowerCase() === name.toLowerCase()
+  const selected=players.find(p=>
+    p.name.toLowerCase()===name.toLowerCase()
   );
 
-  if (!selected) {
-    message('Select a player from the suggestions.', 'error');
+  if(!selected){
+    message('Select a player from the suggestions.','error');
     return;
   }
 
-  $('submit').disabled = true;
-  $('player').disabled = true;
+  if(guesses.some(g=>g.guessId===selected.id)){
+    message('You already guessed that player. Try someone else.','error');
+    return;
+  }
+
+  $('submit').disabled=true;
   message('Submitting your guess…');
 
-  try {
-    const r = await fetch('/api/guess', {
+  try{
+    const r=await fetch('/api/guess',{
       method:'POST',
       headers:{'Content-Type':'application/json'},
       body:JSON.stringify({
@@ -516,79 +347,80 @@ async function submit() {
       })
     });
 
-    const j = await r.json();
+    const j=await r.json();
 
-    if (!r.ok) throw Error(j.error || 'Could not submit guess.');
+    if(!r.ok)throw Error(j.error||'Could not submit guess.');
 
     guesses.push({
-      attempt:j.attempt,
+      ...j,
       guess:selected.name,
-      won:j.won,
-      result:j
+      guessId:selected.id
     });
 
-    complete = !!j.complete;
+    complete=!!j.complete;
 
-    renderHistory();
+    $('player').value='';
+    $('player').disabled=complete;
 
-    if (complete) {
-      renderAnswer(j.answer, j.won);
-      message(j.won ? 'Correct! You got it.' : 'Six guesses used. Game over.', 'ok');
-    } else {
-      message(`${j.attemptsRemaining} guesses remaining. Try again.`);
-      $('player').value = '';
-      $('player').disabled = false;
-      $('submit').disabled = false;
+    renderGuesses();
+
+    if(complete){
+      message(
+        j.won?'Correct! You got it!':'Game over. See you tomorrow.',
+        'ok'
+      );
+    }else{
+      message(
+        `${j.attemptsRemaining} guesses remaining. Keep going!`,
+        'ok'
+      );
+      $('submit').disabled=false;
     }
 
-    updateControls();
-
-  } catch (e) {
-    message(e.message, 'error');
-    $('player').disabled = false;
-    $('submit').disabled = false;
+  }catch(e){
+    message(e.message,'error');
+    $('submit').disabled=false;
   }
 }
 
-document.querySelectorAll('.league').forEach(b => {
-  b.addEventListener('click', () => {
-    league = b.dataset.league;
+document.querySelectorAll('.league').forEach(b=>
+  b.addEventListener('click',()=>{
+    league=b.dataset.league;
     loadLeague();
-  });
-});
+  })
+);
 
-$('submit').addEventListener('click', submit);
+$('submit').addEventListener('click',submit);
 
 let searchTimer;
 
-$('player').addEventListener('input', () => {
+$('player').addEventListener('input',()=>{
   clearTimeout(searchTimer);
 
-  const q = $('player').value.trim();
-  selected = null;
+  const q=$('player').value.trim();
 
-  if (q.length < 2) return;
+  if(q.length<2)return;
 
-  searchTimer = setTimeout(async () => {
-    try {
-      const r = await get(
-        '/players?league=' + league + '&q=' + encodeURIComponent(q)
+  searchTimer=setTimeout(async()=>{
+    try{
+      const r=await get(
+        '/players?league='+league+'&q='+encodeURIComponent(q)
       );
 
-      players = r.players || [];
+      players=r.players||[];
 
-      $('playerlist').innerHTML = players.map(p =>
+      $('playerlist').innerHTML=players.map(p=>
         `<option value="${escapeHtml(p.name)}"></option>`
       ).join('');
 
-    } catch (e) {
-      message(e.message, 'error');
+    }catch(e){
+      message(e.message,'error');
     }
-  }, 250);
+  },250);
 });
 
-$('player').addEventListener('keydown', e => {
-  if (e.key === 'Enter') submit();
+$('player').addEventListener('keydown',e=>{
+  if(e.key==='Enter')submit();
 });
 
 loadLeague();
